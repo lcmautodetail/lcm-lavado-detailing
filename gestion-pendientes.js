@@ -13,7 +13,7 @@ async function load(){
    db().from('lcm_work_orders').select('id,client_id,service,work_date,agreed_price,amount_paid,work_status,payment_status').eq('work_status','finalizado').neq('payment_status','interno').order('work_date',{ascending:false}).limit(300)
   ]);
   if(ticket!==serial)return;
-  const due=dueResult.error?null:(dueResult.data||[]);
+  const due=dueResult.error?null:(dueResult.data||[]).filter(r=>{const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const age=(Date.parse(today)-Date.parse(String(r.due_on||'').slice(0,10)))/86400000;return age>=0&&age<2});
   if(jobResult.error)throw jobResult.error;
   const jobs=jobResult.data||[];
   const ids=[...new Set(jobs.map(j=>j.client_id).filter(Boolean))];
