@@ -13,22 +13,26 @@ $('tamano').insertAdjacentHTML('afterend','<div id="categoriaAyuda" class="small
 $('resFranja').parentElement.insertAdjacentHTML('afterend','<p>Tipo de vehículo: <strong id="resTamano">Por identificar</strong></p><p>Precio orientativo: <strong id="resPrecio" style="font-size:1.4em">Calculando…</strong></p><p class="small" id="resAviso">El importe definitivo se confirma tras valorar el vehículo.</p>');
 const quoteBox=$('resPrecio'),catBox=$('resTamano'),warn=$('resAviso');
 let models=[],services=[],quote=null,quoteKey='',slotSerial=0;
+const baseEstimate=q=>Math.round(Number(q.quoted_price)*(1+Number($('mascotas').value||0)/100)*100)/100;
+const estimate=q=>baseEstimate(q).toLocaleString('es-ES',{style:'currency',currency:'EUR'});
 function summary(){ $('resServicio').textContent=$('servicio').value;$('resVehiculo').textContent=[$('marca').value,$('modelo').value].filter(Boolean).join(' ')||'Por indicar';$('resFecha').textContent=$('fecha').value?$('fecha').value.split('-').reverse().join('/'):'Por elegir';$('resFranja').textContent=slots.value||'Por elegir';}
 form.addEventListener('input',summary);form.addEventListener('change',summary);
 $('fecha').min=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Madrid',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const normalize=s=>(s||'').trim().toLocaleLowerCase('es');
 function selectedModel(){return models.find(m=>normalize(m.brand)===normalize($('marca').value)&&normalize(m.model)===normalize($('modelo').value))}
 async function getQuote(){
- const key=[$('marca').value,$('modelo').value,$('servicio').value,$('suciedad').value,$('tamano').value].join('|');
+ const key=[$('marca').value,$('modelo').value,$('servicio').value,$('suciedad').value,$('tamano').value,$('mascotas').value,$('objetos').value].join('|');
  quoteKey=key;quote=null;
  if(!$('marca').value.trim()||!$('modelo').value.trim()){quoteBox.textContent='Introduce marca y modelo';catBox.textContent='Por identificar';return}
+ if(!$('suciedad').value||!$('mascotas').value||!$('objetos').value){quoteBox.textContent='Completa el estado del vehículo';return}
  quoteBox.textContent='Calculando…';
  try{const {data,error}=await LCM_DB.client.rpc('lcm_quote',{p_brand:$('marca').value.trim(),p_model:$('modelo').value.trim(),p_service:$('servicio').value,p_dirt:$('suciedad').value,p_size:$('tamano').value||null});
  if(error)throw error;if(quoteKey!==key)return;
  quote=data?.[0];catBox.textContent=quote?.vehicle_size||'Pendiente de confirmar';
- if(quote?.needs_review){const upholstery=$('servicio').value==='Limpieza de tapicería';quoteBox.textContent=quote?.quoted_price!=null?'Desde '+Number(quote.quoted_price).toLocaleString('es-ES',{style:'currency',currency:'EUR'})+(upholstery?' / asiento':''):'A consultar';warn.textContent=upholstery?'La tapicería requiere valoración por asiento y zonas a tratar.':'Confirmaremos la categoría y el presupuesto antes de realizar el servicio.'}
- else if(quote?.quoted_price!=null){quoteBox.textContent=Number(quote.quoted_price).toLocaleString('es-ES',{style:'currency',currency:'EUR'});warn.textContent='Precio orientativo; puede variar tras revisar el vehículo.'}
+ if(quote?.needs_review){const upholstery=$('servicio').value==='Limpieza de tapicería';quoteBox.textContent=quote?.quoted_price!=null?'Desde '+estimate(quote)+(upholstery?' / asiento':''):'A consultar';warn.textContent=upholstery?'La tapicería requiere valoración por asiento y zonas a tratar.':'Confirmaremos la categoría y el presupuesto antes de realizar el servicio.'}
+ else if(quote?.quoted_price!=null){quoteBox.textContent='Desde '+estimate(quote);warn.textContent='Estimación según los datos declarados. El importe definitivo se acuerda antes de comenzar.'}
  else{quoteBox.textContent='A consultar';warn.textContent='Confirmaremos el presupuesto antes de realizar el trabajo.'}
+ if($('objetos').value==='no')warn.textContent+=' Retirada de objetos: suplemento pendiente de valoración.';
  }catch(e){quoteBox.textContent='A consultar';warn.textContent='No se pudo calcular el precio. Confirmaremos el presupuesto.';console.error(e)}
 }
 let quoteTimer;function scheduleQuote(){clearTimeout(quoteTimer);quoteTimer=setTimeout(getQuote,250)}
@@ -72,14 +76,15 @@ try{
  searchable($('modelo'),()=>models.filter(m=>normalize(m.brand)===normalize($('marca').value)).map(m=>m.model),()=>{const m=selectedModel();$('tamano').value=m?.size||'';scheduleQuote()});
  $('marca').addEventListener('input',()=>{$('tamano').value='';scheduleQuote()});
  $('modelo').addEventListener('input',()=>{const m=selectedModel();$('tamano').value=m?.size||'';scheduleQuote()});
- $('tamano').addEventListener('change',scheduleQuote);$('suciedad').addEventListener('change',scheduleQuote);
+ $('tamano').addEventListener('change',scheduleQuote);$('suciedad').addEventListener('change',scheduleQuote);$('mascotas').addEventListener('change',scheduleQuote);$('objetos').addEventListener('change',scheduleQuote);
+ for(const id of ['suciedad','mascotas','objetos','servicio','marca','modelo','tamano'])$(id).addEventListener('change',()=>{$('precioAceptado').checked=false});
  $('servicio').addEventListener('change',()=>{summary();scheduleQuote();loadSlots()});$('fecha').addEventListener('change',()=>{summary();loadSlots()});
  summary();scheduleQuote();await loadSlots();submit.disabled=false;window.LCM_BOOKING_READY=true;clearTimeout(window.LCM_BOOKING_TIMEOUT);submit.textContent='Solicitar reserva →';
 }catch(e){notice.textContent='No se pudo conectar al sistema de reservas. Contacta por WhatsApp.';submit.disabled=true;console.error(e);return}
 form.addEventListener('submit',async e=>{
  e.preventDefault();e.stopImmediatePropagation();if(!form.reportValidity())return;
  submit.disabled=true;submit.textContent='Enviando…';
- try{await LCM_DB.request({client_name:$('nombre').value.trim(),phone:$('telefono').value.trim(),brand:$('marca').value.trim(),model:$('modelo').value.trim(),vehicle:[$('marca').value,$('modelo').value].join(' ').trim(),vehicle_size:$('tamano').value,dirt_level:$('suciedad').value,service_name:$('servicio').value,booking_date:$('fecha').value,booking_time:slots.value,notes:$('observaciones').value});
+ try{clearTimeout(quoteTimer);await getQuote();const declared='[Condiciones de reserva v2026-12-10] Estado: '+$('suciedad').value+'; pelos de mascota: '+$('mascotas').selectedOptions[0].textContent+'; entrega: '+$('objetos').selectedOptions[0].textContent+'; estimación mostrada: '+quoteBox.textContent+'; condiciones aceptadas: sí; fecha: '+new Date().toISOString()+'.';await LCM_DB.request({client_name:$('nombre').value.trim(),phone:$('telefono').value.trim(),brand:$('marca').value.trim(),model:$('modelo').value.trim(),vehicle:[$('marca').value,$('modelo').value].join(' ').trim(),vehicle_size:$('tamano').value,dirt_level:$('suciedad').value,service_name:$('servicio').value,booking_date:$('fecha').value,booking_time:slots.value,notes:declared+'\n'+$('observaciones').value.slice(0,Math.max(0,2000-declared.length-1))});
  window.LCM_ANALYTICS?.track('generate_lead');
  form.innerHTML='<div role="status" style="padding:22px;background:#17362d;border:1px solid #3b957b;border-radius:12px"><h2>Solicitud recibida</h2><p>Hemos registrado tu cita como pendiente. Te contactaremos para confirmar el presupuesto y el horario.</p><a href="index.html" style="color:#efd37c">Volver al inicio</a></div>';
  }catch(err){alert(err.message||'No se pudo registrar la reserva');submit.disabled=false;submit.textContent='Solicitar reserva →';await loadSlots()}
