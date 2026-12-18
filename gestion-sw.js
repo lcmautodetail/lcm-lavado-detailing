@@ -1,6 +1,9 @@
-// LCM Gestión: no offline copies of administrative pages or private data.
-self.addEventListener('install',event=>event.waitUntil(self.skipWaiting()));
-self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('lcm-gestion-shell-')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-// No fetch handler: browser requests always go to the network.
-self.addEventListener('push',event=>{let data={};try{data=event.data?.json()||{}}catch{}event.waitUntil(self.registration.showNotification(data.title||'LCM Gestión',{body:data.body||'Tienes una actualización en la app.',tag:data.tag||'lcm-notice',icon:'./img/logo.png',badge:'./img/logo.png',data:{url:data.url||'./gestion.html'}}))});
-self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const base=new URL('./gestion.html',self.location.href);let target;try{target=new URL(event.notification.data?.url||base.href,self.location.href)}catch{target=base}const url=target.origin===base.origin&&target.pathname===base.pathname?target.href:base.href;const windows=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of windows){if(client.url.split('#')[0]===base.href){await client.navigate(url);await client.focus();return}}await self.clients.openWindow(url)})())});
+// Retirada de la antigua LCM Gestión: elimina sus copias locales y se desregistra.
+self.addEventListener("install",event=>event.waitUntil(self.skipWaiting()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(key=>key.startsWith("lcm-gestion-")).map(key=>caches.delete(key)));
+  const windows=await self.clients.matchAll({type:"window",includeUncontrolled:true});
+  await Promise.all(windows.map(client=>client.navigate(new URL("./gestion.html",self.location.href).href).catch(()=>null)));
+  await self.registration.unregister();
+})()));

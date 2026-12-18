@@ -1,11 +1,13 @@
-# Web pública · optimización final · 21/10/2026
+# Web pública · estado operativo · 18/12/2026
 
-Portada centrada en Ampuero, solicitud de cita y fotografías reales existentes. Conserva logotipo, Search Console y dirección pública. Añade guía para elegir servicio, mantenimiento y fidelidad (5 sellos 10 %, 10 sellos 25 %), preguntas frecuentes y contacto/horario. No se publican reseñas, valoraciones o promesas de resultados inventadas.
+La portada y las fichas de servicio mantienen el diseño, las fotografías reales, el posicionamiento local de Ampuero, el logotipo y los enlaces de contacto de LCM Lavado & Detailing.
 
-Las ocho fichas usan un diseño compartido, canónicas .html coherentes y enlaces al formulario con servicio preseleccionado. Se añade la ficha del integral básico. Las siete copias [1] y las antiguas rutas con barra se redirigen a la ficha canónica. Se actualizan sitemap, metadatos sociales, foco de teclado, enlace para saltar contenido y menú accesible.
+`reservar.html` conserva la dirección pública utilizada en la web y redirige al formulario vigente de LCM Gestión: `https://lcm-gestion.cagigasmazaluis.chatgpt.site/reservar`.
 
-El formulario conserva los endpoints y la operación `LCM_DB.request` del sistema existente. Se corrige la etiqueta de categoría que sobrescribía Servicio, el resumen y el estado de carga, el catálogo paginado y la protección contra respuestas de horarios fuera de orden. El SDK utiliza la copia versionada ya presente en el repositorio. El envío permanece deshabilitado si falla la conexión. No se cambian tablas, permisos, funciones ni reglas de reservas.
+La aplicación de gestión anterior se ha retirado del repositorio. `gestion.html` y `admin.html` se mantienen únicamente como rutas de compatibilidad hacia la nueva LCM Gestión. `gestion-sw.js` elimina las copias locales de la antigua aplicación y desregistra su instalación anterior.
 
-Privacidad y aviso legal: publicados el 21/10/2026 tras autorización expresa del titular para utilizar nombre, NIF, domicilio fiscal y correo verificados en su factura. Las páginas legales mantienen noindex,follow y enlaces accesibles desde todos los pies y el formulario; el enlace antiguo de privacidad redirige a la página actual. El formulario añade la primera capa informativa y conserva su operación de reserva. Los textos describen finalidad, legitimación, conservación, proveedores/transferencias, derechos y almacenamiento técnico. Su publicación no constituye una auditoría ni certificación del cumplimiento operativo del negocio.
+Se han retirado los scripts, la configuración, el paquete de instalación, las funciones, las pruebas y las copias duplicadas que pertenecían exclusivamente al sistema anterior. La web pública no depende de esos archivos.
 
-Verificaciones: enlaces locales, anclas, IDs, imágenes referenciadas, canónicas, JSON-LD y XML. `tests/website-booking.cjs` utiliza jsdom 30.1.3 y prueba la carga sin escrituras, servicio preseleccionado, etiquetas, catálogo de más de 1000 modelos, categoría y precio, resumen/hora, envío simulado y fallo de conexión. Para ejecutarlo: instalar jsdom 30.1.3 en una carpeta de pruebas y ejecutar con NODE_PATH apuntando a su node_modules. No envía reservas reales.
+La política de privacidad refleja los proveedores actuales del sitio y del sistema de reservas. Su publicación no constituye una auditoría ni certificación del cumplimiento operativo del negocio.
+
+Verificaciones previstas tras cada publicación: referencias locales, redirecciones de reservas y gestión, canónicas, XML del sitemap, robots y carga visual de la web pública.
